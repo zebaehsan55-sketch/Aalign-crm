@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#581b2b">
+  <title>Aalign | Company Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <a class="brand auth-brand" href="#" aria-label="Aalign home"><span class="brand-mark">A</span><span><b>The Aalign</b><small>COMPANY WORKSPACE</small></span></a>
+      <div id="signin-panel">
+        <p class="eyebrow">WELCOME BACK</p>
+        <h1>Sign in to your<br><span class="accent">Aalign workspace.</span></h1>
+        <p class="auth-copy">Use the email and password for your account.</p>
+        <form id="login-form">
+          <label>Email address<input name="email" type="email" autocomplete="username" required></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="btn primary wide" type="submit">Sign in <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="auth-switch">New to Aalign? <button type="button" class="text-btn" id="show-signup">Create an account</button></p>
+      </div>
+      <div id="signup-panel" class="hidden">
+        <p class="eyebrow">JOIN AALIGN</p>
+        <h1>Create your<br><span class="accent">team account.</span></h1>
+        <p class="auth-copy">Sign up with your email and password. Founders can assign your workspace access.</p>
+        <form id="signup-form">
+          <label>Full name<input name="displayName" type="text" autocomplete="name" maxlength="100" required></label>
+          <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+          <label>Password<input name="password" type="password" autocomplete="new-password" minlength="6" required></label>
+          <label>Confirm password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" required></label>
+          <button class="btn primary wide" type="submit">Create account <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="auth-switch">Already have an account? <button type="button" class="text-btn" id="show-signin">Sign in</button></p>
+      </div>
+      <p id="auth-message" class="message" role="status"></p>
+      <p class="auth-foot">Team sign-ups create an individual team portal. Founder accounts are managed separately.</p>
+    </div>
+  </div>
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="Aalign"><span class="brand-mark">A</span><span><b>The Aalign</b><small>COMPANY WORKSPACE</small></span></a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav id="navigation" aria-label="Main navigation"></nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-foot">Aalign Inc. <span>•</span> Private workspace</div>
+        <button id="sign-out" class="sign-out"><span aria-hidden="true">↪</span> Sign out</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button id="menu-toggle" class="icon-btn menu-toggle" aria-label="Toggle navigation">☰</button>
+        <div><p class="eyebrow">AALIGN INC.</p><h1 id="page-title">Overview</h1></div>
+        <div class="header-right"><span id="today"></span><button class="user-chip" id="user-menu"><span class="avatar" id="user-avatar">A</span><span><b id="user-name">Team member</b><small id="user-role">Member</small></span></button></div>
+      </header>
+      <div id="preview-banner" class="preview-banner hidden"></div>
+      <div id="app-message" class="app-message hidden" role="status"></div>
+      <section id="content" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <dialog id="record-dialog" class="dialog">
+    <form id="record-form">
+      <div class="dialog-head"><div><p class="eyebrow">WORKSPACE RECORD</p><h2 id="dialog-title">Add record</h2></div><button type="button" class="icon-btn" data-close-dialog aria-label="Close dialog">×</button></div>
+      <div id="dialog-fields" class="form-grid"></div>
+      <div class="dialog-actions"><button type="button" class="btn secondary" data-close-dialog>Cancel</button><button class="btn primary" type="submit">Save changes</button></div>
+    </form>
+  </dialog>
+  <dialog id="account-dialog" class="dialog">
+    <form id="account-form">
+      <div class="dialog-head"><div><p class="eyebrow">TEAM ACCESS</p><h2 id="account-dialog-title">Add team member</h2></div><button type="button" class="icon-btn" data-close-dialog aria-label="Close dialog">×</button></div>
+      <div id="account-fields" class="form-grid"></div>
+      <div class="dialog-actions"><button type="button" class="btn secondary" data-close-dialog>Cancel</button><button class="btn primary" type="submit">Create account</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="script.js"></script>
+</body>
+</html>

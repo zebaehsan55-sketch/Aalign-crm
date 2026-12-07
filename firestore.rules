@@ -1,0 +1,201 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc(uid) {
+      return get(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function activeUser() {
+      return signedIn() && userDoc(request.auth.uid).data.active == true;
+    }
+
+    function founder() {
+      return activeUser() && userDoc(request.auth.uid).data.role == 'founder';
+    }
+
+    function hasPermission(permission) {
+      return activeUser()
+        && userDoc(request.auth.uid).data.role != 'founder'
+        && permission in userDoc(request.auth.uid).data.permissions;
+    }
+
+    function self(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function validSelfRegistration(uid) {
+      return self(uid)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'role', 'department', 'phone',
+          'active', 'permissions', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'displayName', 'email', 'role', 'department', 'phone',
+          'active', 'permissions', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 100
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'employee'
+        && request.resource.data.department == 'General'
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() <= 40
+        && request.resource.data.active == true
+        && request.resource.data.permissions == ['profile']
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+    }
+
+    function validAttendance(record) {
+      return record.status in ['Present', 'Absent', 'Late', 'Half Day', 'Leave']
+        && record.employeeName is string
+        && record.date is string
+        && record.checkIn is string
+        && record.checkOut is string
+        && record.notes is string
+        && record.notes.size() <= 3000;
+    }
+
+    function validLeadProgress(record) {
+      return record.status in [
+          'New Lead', 'Connection Sent', 'Follow-up', 'Replied',
+          'Positive Response', 'Not Interested', 'Appointment Scheduled',
+          'Appointment Completed', 'No-show'
+        ]
+        && record.connectionRequests is int && record.connectionRequests >= 0
+        && record.followUps is int && record.followUps >= 0
+        && record.replies is int && record.replies >= 0
+        && record.positiveResponses is int && record.positiveResponses >= 0
+        && record.appointmentOutcome in ['', 'Scheduled', 'Completed', 'No-show', 'Cancelled']
+        && record.notes is string && record.notes.size() <= 3000;
+    }
+
+    function validMarketingProgress(record) {
+      return record.status in ['Idea', 'In Progress', 'Ready', 'Scheduled', 'Published']
+        && record.publishedUrl is string
+        && record.notes is string && record.notes.size() <= 3000;
+    }
+
+    function validRevenue(record) {
+      return record.keys().hasOnly([
+          'date', 'source', 'category', 'amount', 'currency', 'status',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && record.keys().hasAll([
+          'date', 'source', 'category', 'amount', 'currency', 'status',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && record.date is string && record.date.size() == 10
+        && record.source is string && record.source.size() > 0 && record.source.size() <= 120
+        && record.category in ['Sales', 'Services', 'Product', 'Other']
+        && record.amount is number && record.amount >= 0
+        && record.currency in ['PKR', 'USD', 'GBP', 'EUR', 'AED', 'SAR']
+        && record.status in ['Received', 'Pending']
+        && record.notes is string && record.notes.size() <= 3000
+        && record.createdAt is timestamp
+        && record.updatedAt is timestamp;
+    }
+
+    function validSalary(record) {
+      return record.keys().hasOnly([
+          'employeeId', 'employeeName', 'payMonth', 'amount', 'currency',
+          'status', 'paidDate', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && record.keys().hasAll([
+          'employeeId', 'employeeName', 'payMonth', 'amount', 'currency',
+          'status', 'paidDate', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && record.employeeId is string && record.employeeId.size() > 0
+        && record.employeeName is string && record.employeeName.size() > 0
+        && record.payMonth is string && record.payMonth.size() == 7
+        && record.amount is number && record.amount >= 0
+        && record.currency in ['PKR', 'USD', 'GBP', 'EUR', 'AED', 'SAR']
+        && record.status in ['Pending', 'Paid']
+        && record.paidDate is string
+        && record.notes is string && record.notes.size() <= 3000
+        && record.createdAt is timestamp
+        && record.updatedAt is timestamp;
+    }
+
+    match /users/{uid} {
+      allow get: if self(uid) || founder();
+      allow list: if founder();
+      allow create: if validSelfRegistration(uid);
+      allow delete: if false;
+      allow update: if founder()
+        || (self(uid)
+          && activeUser()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['displayName', 'phone', 'photoURL', 'updatedAt']));
+    }
+
+    match /attendance/{recordId} {
+      allow read: if founder() || ((hasPermission('attendance') || hasPermission('performance'))
+        && resource.data.employeeId == request.auth.uid);
+      allow create: if founder() || (hasPermission('attendance')
+        && request.resource.data.employeeId == request.auth.uid
+        && validAttendance(request.resource.data)
+        && request.resource.data.keys().hasOnly([
+          'employeeId', 'employeeName', 'date', 'status', 'checkIn', 'checkOut',
+          'notes', 'createdAt', 'updatedAt'
+        ]));
+      allow update: if founder() || (hasPermission('attendance')
+        && resource.data.employeeId == request.auth.uid
+        && request.resource.data.employeeId == resource.data.employeeId
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'checkIn', 'checkOut', 'notes', 'updatedAt'])
+        && validAttendance(request.resource.data));
+      allow delete: if founder();
+    }
+
+    match /leads/{leadId} {
+      allow read: if founder() || ((hasPermission('sales') || hasPermission('performance'))
+        && resource.data.assignedTo == request.auth.uid);
+      allow create, delete: if founder();
+      allow update: if founder() || (hasPermission('sales')
+        && resource.data.assignedTo == request.auth.uid
+        && request.resource.data.assignedTo == resource.data.assignedTo
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'status', 'connectionRequests', 'followUps', 'replies',
+            'positiveResponses', 'followUpDate', 'appointmentDate',
+            'appointmentOutcome', 'notes', 'updatedAt'
+          ])
+        && validLeadProgress(request.resource.data));
+    }
+
+    match /marketing/{taskId} {
+      allow read: if founder() || (hasPermission('marketing') && resource.data.assignedTo == request.auth.uid);
+      allow create, delete: if founder();
+      allow update: if founder() || (hasPermission('marketing')
+        && resource.data.assignedTo == request.auth.uid
+        && request.resource.data.assignedTo == resource.data.assignedTo
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'publishedUrl', 'notes', 'updatedAt'])
+        && validMarketingProgress(request.resource.data));
+    }
+
+    match /revenue/{recordId} {
+      allow read: if founder();
+      allow create, update: if founder() && validRevenue(request.resource.data);
+      allow delete: if founder();
+    }
+
+    match /salaries/{recordId} {
+      allow read: if founder();
+      allow create, update: if founder() && validSalary(request.resource.data);
+      allow delete: if founder();
+    }
+
+    match /settings/{settingId} {
+      allow read: if activeUser();
+      allow write: if founder();
+    }
+  }
+}
